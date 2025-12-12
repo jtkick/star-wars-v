@@ -1,0 +1,3 @@
+[submodule "deps/taeto"]
+	path = deps/taeto
+	url = git@github.com:jtkick/taeto.git
