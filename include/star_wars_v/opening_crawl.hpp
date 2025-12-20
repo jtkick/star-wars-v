@@ -1,11 +1,11 @@
 #include <taeto/objects/ianimated.hpp>
 #include <taeto/objects/iphysical.hpp>
 #include <taeto/objects/isprite.hpp>
+#include <taeto/objects/sprites/rectangle.hpp>
 #include <taeto/filters/fade.hpp>
 #include <taeto/frames/render_pixel_frame.hpp>
+#include <taeto/shaders/stars.hpp>
 #include <taeto/tools.hpp>
-
-#include "star_wars_v/stars.hpp"
 
 class LongTimeAgo : public taeto::ISprite
 {
@@ -288,11 +288,17 @@ public:
             -((double)lta_->shape().x/2),
             -((double)lta_->shape().y/2),
             -100});
-        stars_ = std::make_shared<Stars>(0.0);
-        stars_->position({
-        -((double)stars_->shape().x/2),
-        -((double)stars_->shape().y/2),
-        -101});
+        unsigned int max = std::numeric_limits<unsigned int>::max();
+        stars_rect_ = std::make_shared<taeto::Rectangle>(
+            glm::uvec2(max, max),
+            taeto::RenderPixel(' ', glm::vec4(0.0),
+                            glm::vec4(0.0, 0.0, 0.0, 1.0), true));
+        stars_rect_->position(glm::dvec3(
+            -((double)stars_rect_->shape().x/2),
+            -((double)stars_rect_->shape().y/2),
+            -1000.0));
+        stars_shader_ = std::make_shared<taeto::shaders::Stars>();
+        stars_rect_->load_shader(stars_shader_);
         logo_ = std::make_shared<Logo>();
         logo_->position({
             -((double)logo_->shape().x/2),
@@ -312,6 +318,10 @@ public:
 
     void animate()
     {
+        // Offset stars shader
+        glm::dvec2 cam_pos = taeto::camera().position();
+        stars_shader_->offset({cam_pos.x, cam_pos.y});
+
         if (timer_.time() < 500)
         {
             fader_->strength(1.0 - (timer_.time() / 500.0));
@@ -331,7 +341,7 @@ public:
         }
         else if (timer_.time() < 10000)
         {
-            stars_->render(true);
+            stars_rect_->render(true);
             logo_->render(true);
         }
         else if (timer_.time() < 83000)
@@ -353,8 +363,8 @@ public:
     void load() {
         taeto::load_object(fader_);
         taeto::load_object(lta_);
-        taeto::load_object(stars_);
-        stars_->render(false);
+        taeto::load_object(stars_rect_);
+        stars_rect_->render(false);
         taeto::load_object(logo_);
         logo_->render(false);
         taeto::load_object(title_crawl_);
@@ -366,7 +376,8 @@ private:
     taeto::Timer timer_;
     std::shared_ptr<taeto::Fade> fader_;
     std::shared_ptr<LongTimeAgo> lta_;
-    std::shared_ptr<Stars> stars_;
+    std::shared_ptr<taeto::Rectangle> stars_rect_;
+    std::shared_ptr<taeto::shaders::Stars> stars_shader_;
     std::shared_ptr<Logo> logo_;
     std::shared_ptr<TitleCrawl> title_crawl_;
     std::shared_ptr<Jhas> jhas_;
